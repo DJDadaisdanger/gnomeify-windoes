@@ -21,10 +21,16 @@ jobs:
     env:
       # Tag push: the pushed tag. Manual run: the tag typed in the form.
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-      # Secrets can't be used in `if:` expressions, so expose whether the
-      # signing key exists as a plain env flag instead.
-      HAS_SIGNING_KEY: ${{ secrets.MINISIGN_SECRET_KEY != '' }}
     steps:
+      - name: Require signing key
+        shell: pwsh
+        env:
+          SIGNING_SEED: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_SEED)) {
+            throw "MINISIGN_SECRET_KEY is required for releases"
+          }
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
@@ -70,6 +76,17 @@ jobs:
           cargo clippy --workspace --all-targets -- -D warnings
           cargo test --workspace
 
+      - name: Verify signing key matches embedded public key
+        shell: pwsh
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Content signing-test.txt 'gnomeify-signing-test' -NoNewline
+          cargo run --locked -p core-update --bin sign -- signing-test.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Signing failed' }
+          cargo run --locked -p core-update --bin verify-signing-key -- signing-test.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Signing key mismatch' }
       - name: Build release binaries
         run: |
           cargo build --release --features custom-protocol
@@ -89,16 +106,11 @@ jobs:
         run: ./scripts/package-release.ps1 -Version "$env:RELEASE_TAG"
 
       - name: Sign checksums
-        if: env.HAS_SIGNING_KEY == 'true'
         shell: pwsh
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: cargo run -p core-update --bin sign -- dist/SHA256SUMS
 
-      - name: Warn about unsigned release
-        if: env.HAS_SIGNING_KEY != 'true'
-        shell: pwsh
-        run: echo "::warning::MINISIGN_SECRET_KEY is not set. The release is unsigned, so installed copies will find it but won't auto-install it (they link to the release page instead)."
 
       - name: Release notes from CHANGELOG.md
         shell: pwsh

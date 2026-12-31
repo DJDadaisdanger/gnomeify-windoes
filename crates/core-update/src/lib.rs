@@ -19,7 +19,7 @@ pub mod github;
 /// with the `UPDATE_PUBLIC_KEY_HEX` secret; local builds use this one, so
 /// every build can verify releases.
 pub const PROJECT_PUBLIC_KEY_HEX: &str =
-    "96f1e0fe2494c71461d611407d00f38f1a3b62292e67f5040b3cabe3b74255ae";
+    "1cd9921b6e038147b4c73ef731be591d110896edb2d1558fda75431685afd230";
 
 /// The key builds use to verify updates.
 pub fn signing_key_hex() -> &'static str {

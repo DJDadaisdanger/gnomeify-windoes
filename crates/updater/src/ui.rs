@@ -56,7 +56,7 @@ impl Default for View {
 }
 
 pub const RELEASES_URL: &str =
-    "https://github.com/rafatahmed210907/desktopsoftware-claude/releases/latest";
+    "https://github.com/DJDadaisdanger/gnomeify-windoes/releases/latest";
 
 static VIEW: OnceLock<Mutex<View>> = OnceLock::new();
 static WINDOW: AtomicIsize = AtomicIsize::new(0);

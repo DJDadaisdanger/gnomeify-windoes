@@ -19,13 +19,13 @@ use crate::{
 };
 
 /// Repository slug for release lookups.
-pub const REPO: &str = "rafatahmed210907/desktopsoftware-claude";
+pub const REPO: &str = "DJDadaisdanger/gnomeify-windoes";
 
 const API_URL: &str =
-    "https://api.github.com/repos/rafatahmed210907/desktopsoftware-claude/releases?per_page=10";
+    "https://api.github.com/repos/DJDadaisdanger/gnomeify-windoes/releases?per_page=10";
 
 /// The repository's web address (not rate limited like the API).
-const WEB_URL: &str = "https://github.com/rafatahmed210907/desktopsoftware-claude";
+const WEB_URL: &str = "https://github.com/DJDadaisdanger/gnomeify-windoes";
 
 /// HTTP release source. No network access happens until `latest()` is called.
 pub struct GithubSource {
