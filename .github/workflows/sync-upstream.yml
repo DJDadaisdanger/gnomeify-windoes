@@ -1,0 +1,45 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/rafatahmed210907/desktopsoftware-claude.git
+          git fetch upstream
+
+      - name: Merge upstream into update branch
+        run: |
+          git checkout -B automated/upstream-sync origin/feature/website-screen-time
+          git merge --no-edit upstream/main
+
+      - name: Create update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push --force-with-lease origin automated/upstream-sync
+          gh pr create \
+            --base feature/website-screen-time \
+            --head automated/upstream-sync \
+            --title "chore: sync upstream changes" \
+            --body "Upstream changes merged with custom website tracking preserved. Review and test before merging." \
+            || echo "PR may already exist."
