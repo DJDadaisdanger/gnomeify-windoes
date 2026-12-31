@@ -35,8 +35,9 @@ the frontend owns dragging and the caption buttons.
   uninstaller are separate executables, not threads of the app. See
   [widgets.md](widgets.md) and [utility-updater.md](utility-updater.md).
 - **Least privilege:** no `requireAdministrator` manifest. Operations that need
-  elevation are marked, run through a helper that re-validates the request, and
-  fail with a readable error rather than silently.
+  administrator rights are marked and fail with a readable error when the app does
+  not have them. There is no separate helper: the app can restart itself as
+  administrator, and Windows asks for permission first.
 - **Threads:** the WebView2 renderer never waits on Windows calls. Long work
   (sampling, disk scans, SQLite, driver queries) runs on dedicated threads or the
   async runtime and reports back over channels and Tauri events.
