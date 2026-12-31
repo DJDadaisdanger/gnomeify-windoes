@@ -1,0 +1,48 @@
+name: Verify Gnomeify Signing
+
+on:
+  push:
+    branches:
+      - feature/website-screen-time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify release signing identity
+        shell: pwsh
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:MINISIGN_SECRET_KEY)) {
+            throw 'Signing secret missing'
+          }
+
+          [IO.File]::WriteAllText(
+            'signing-test.txt',
+            'gnomeify-signing-test',
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+          cargo run --locked -p core-update --bin sign -- signing-test.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Signing failed' }
+
+          cargo run --locked -p core-update --bin verify-signing-key -- signing-test.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Public/private signing key mismatch' }
+
+      - name: Run updater security tests
+        shell: pwsh
+        run: |
+          cargo test --locked -p core-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
