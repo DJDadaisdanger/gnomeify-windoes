@@ -1,0 +1,41 @@
+name: Test Gnomeify Updater
+
+on:
+  push:
+    branches:
+      - feature/website-screen-time
+    paths:
+      - 'crates/updater/**'
+      - 'crates/core-update/**'
+      - '.github/workflows/test-updater.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Test updater
+        shell: pwsh
+        run: |
+          cargo test --locked -p utility-updater
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cargo test --locked -p core-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build updater
+        shell: pwsh
+        run: |
+          cargo build --release --locked -p utility-updater
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
