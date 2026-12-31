@@ -502,7 +502,7 @@ fn screen(ui: &mut Ui, mut a: Rect) {
         -1 => tr("Yesterday").to_string(),
         _ => smooth_core::i18n::long_date(day),
     };
-    ui.text(tr("Screen time"), h, 15.0, 600, c.text);
+    ui.text(if st.screen_sites { "Chrome websites" } else { tr("Screen time") }, h, 15.0, 600, c.text);
     let mut t = a.cut_top(60.0);
     ui.text(&span(st.screen.total(day)), rect(t.x, t.y, t.w, 34.0), 28.0, 600, c.text);
     ui.text(&name, rect(t.x, t.y + 35.0, t.w, 18.0), 12.5, 400, c.dim);
@@ -530,7 +530,25 @@ fn screen(ui: &mut Ui, mut a: Rect) {
             ui.spot(r, &format!("{}: {}", weekday(d.weekday()), span(st.screen.total(d))), 9.0, Act::ScreenDay(d.days() - today.days())).role = Role::Radio(d == day);
         }
     }
-    let top = st.screen.top(day, 6);
+    if st.screen_sites {
+        let r = a.cut_top(38.0);
+        ui.text("< Back to apps", r, 13.0, 600, c.accent);
+        ui.spot(r, "Back to apps", 8.0, Act::ScreenSites);
+        let sites = st.screen.top_sites(day, 5);
+        if sites.is_empty() {
+            ui.text("No website samples yet", a.cut_top(38.0), 13.0, 400, c.faint);
+        }
+        for (host, secs) in sites {
+            let mut r = a.cut_top(38.0);
+            ui.right(&span(secs), r.cut_right(74.0), 12.5, 600, c.text);
+            ui.text(&host, r, 13.0, 400, c.text);
+        }
+        return;
+    }
+    let top = st.screen.top(day, 5);
+    let r = a.cut_top(38.0);
+    ui.text("Chrome websites >", r, 13.0, 600, c.accent);
+    ui.spot(r, "Chrome websites", 8.0, Act::ScreenSites);
     if top.is_empty() {
         ui.text(tr("Nothing recorded that day"), a.cut_top(38.0), 13.0, 400, c.faint);
     }

@@ -1,0 +1,43 @@
+name: Build Custom Widgets
+
+on:
+  push:
+    branches:
+      - feature/website-screen-time
+    paths:
+      - 'vendor/smooth/**'
+      - '.github/workflows/build-widgets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Build widgets
+        run: cargo build --release --locked -p smooth-shell --manifest-path vendor/smooth/Cargo.toml
+
+      - name: Package executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force
+          Copy-Item vendor/smooth/target/release/smooth.exe dist/utility-widgets.exe
+          Get-FileHash dist/utility-widgets.exe -Algorithm SHA256 |
+            Format-List | Out-File dist/SHA256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gnomeify-windoes-widgets
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error

@@ -543,6 +543,10 @@ impl App {
                     wallpaper::set(&p, x, y);
                 })
             }
+            Act::ScreenSites => {
+                self.st.screen_sites = !self.st.screen_sites;
+                self.dirty |= topic::VIEW | topic::SCREEN;
+            }
             Act::ScreenDay(d) => {
                 self.st.screen_day = d.clamp(-59, 0);
                 self.dirty |= topic::VIEW | topic::SCREEN;

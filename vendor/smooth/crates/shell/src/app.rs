@@ -310,6 +310,7 @@ pub struct App {
     /// The player whose sound moves the bars.
     listening: Option<String>,
     used: (String, i64),
+    website_samples: Receiver<(smooth_core::date::Date, String, i64)>,
     /// The last notification shown, and when.
     said: (String, Instant),
     /// How many times in a row the screens could not be set up.
@@ -482,6 +483,7 @@ impl App {
             remote: util::remote(),
             listening: None,
             used: (String::new(), util::now()),
+            website_samples: crate::website_time::start(),
             said: (String::new(), Instant::now()),
             failed: 0,
             tray_click: None,
@@ -2324,6 +2326,12 @@ impl App {
     }
     /// Give the time since the last look to the app that was in front, unless nobody was there.
     fn screen_time(&mut self) {
+        while let Ok((day, host, secs)) = self.website_samples.try_recv() {
+            self.st.screen.add_site(day, &host, secs);
+            self.unsaved.screen = true;
+            self.after(Tick::Save, 60_000);
+            self.dirty |= topic::SCREEN;
+        }
         let now = util::now();
         let secs = now - self.used.1;
         self.used.1 = now;
@@ -2536,6 +2544,7 @@ impl App {
             What::Widget(Island::Ai) => self.after(Tick::Limits, 0),
             What::Widget(Island::ScreenTime) => {
                 self.st.screen_day = 0;
+                self.st.screen_sites = false;
                 self.screen_time();
             }
             What::Widget(i @ (Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network | Island::TaskManager)) => {

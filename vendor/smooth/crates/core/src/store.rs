@@ -261,6 +261,9 @@ pub struct OwnEvent {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ScreenTime {
+    /// Day -> Chrome hostname -> sampled seconds. Separate from app totals.
+    #[serde(default)]
+    pub sites: BTreeMap<String, BTreeMap<String, i64>>,
     /// Day → app → seconds.
     pub days: BTreeMap<String, BTreeMap<String, i64>>,
 }
@@ -270,6 +273,17 @@ impl ScreenTime {
         *self.days.entry(day.key()).or_default().entry(app.to_string()).or_default() += secs;
         let oldest = day.add(-60).key();
         self.days.retain(|k, _| *k >= oldest);
+    }
+    pub fn add_site(&mut self, day: Date, host: &str, secs: i64) {
+        *self.sites.entry(day.key()).or_default().entry(host.into()).or_default() += secs;
+        let oldest = day.add(-60).key();
+        self.sites.retain(|k, _| *k >= oldest);
+    }
+    pub fn top_sites(&self, day: Date, n: usize) -> Vec<(String, i64)> {
+        let mut v: Vec<_> = self.sites.get(&day.key()).into_iter().flatten().map(|(a,s)| (a.clone(), *s)).collect();
+        v.sort_by(|a,b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        v.truncate(n);
+        v
     }
     pub fn total(&self, day: Date) -> i64 {
         self.days.get(&day.key()).map_or(0, |d| d.values().sum())

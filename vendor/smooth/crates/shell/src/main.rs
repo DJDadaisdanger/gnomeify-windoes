@@ -32,6 +32,7 @@ mod uia;
 mod update;
 mod views;
 mod web;
+mod website_time;
 mod win;
 
 use smooth_platform::{taskbar, util};
