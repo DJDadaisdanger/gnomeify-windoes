@@ -41,7 +41,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::Batteries => (340.0, PAD * 2.0 + 34.0 + if st.devices.is_empty() { 96.0 } else { (st.devices.len() as f32 * 54.0).min(max - 90.0) }),
             Island::Voice => (300.0, PAD * 2.0 + 44.0 + 22.0 + if st.voice.as_ref().is_some_and(|c| c.volume.is_some()) { 44.0 } else { 0.0 } + 34.0 * 2.0 + 8.0 + 24.0),
             Island::Find => (FIND_W.min(ctx.w - 24.0), find_height(st).min(max)),
-            Island::ScreenTime => (350.0, PAD * 2.0 + 40.0 + 60.0 + 118.0 + 8.0 + 6.0 * 38.0),
+            Island::ScreenTime => (350.0, (PAD * 2.0 + 40.0 + 60.0 + 118.0 + 8.0 + 6.0 * 38.0 + if st.screen_sites { 4.0 * 49.0 } else { 0.0 }).min(max)),
             Island::Wallpaper => (440.0, 460.0f32.min(max)),
             Island::Apps => {
                 let n = st.tasks_on(ctx.monitor).len().saturating_sub(ctx.apps).max(1);
@@ -502,7 +502,7 @@ fn screen(ui: &mut Ui, mut a: Rect) {
         -1 => tr("Yesterday").to_string(),
         _ => smooth_core::i18n::long_date(day),
     };
-    ui.text(if st.screen_sites { "Chrome websites" } else { tr("Screen time") }, h, 15.0, 600, c.text);
+    ui.text(tr("Screen time"), h, 15.0, 600, c.text);
     let mut t = a.cut_top(60.0);
     ui.text(&span(st.screen.total(day)), rect(t.x, t.y, t.w, 34.0), 28.0, 600, c.text);
     ui.text(&name, rect(t.x, t.y + 35.0, t.w, 18.0), 12.5, 400, c.dim);
@@ -530,34 +530,38 @@ fn screen(ui: &mut Ui, mut a: Rect) {
             ui.spot(r, &format!("{}: {}", weekday(d.weekday()), span(st.screen.total(d))), 9.0, Act::ScreenDay(d.days() - today.days())).role = Role::Radio(d == day);
         }
     }
-    if st.screen_sites {
-        let r = a.cut_top(38.0);
-        ui.text("< Back to apps", r, 13.0, 600, c.accent);
-        ui.spot(r, "Back to apps", 8.0, Act::ScreenSites);
-        let sites = st.screen.top_sites(day, 5);
-        if sites.is_empty() {
-            ui.text("No website samples yet", a.cut_top(38.0), 13.0, 400, c.faint);
-        }
-        for (host, secs) in sites {
-            let mut r = a.cut_top(38.0);
-            ui.right(&span(secs), r.cut_right(74.0), 12.5, 600, c.text);
-            ui.text(&host, r, 13.0, 400, c.text);
-        }
-        return;
-    }
-    let top = st.screen.top(day, 5);
-    let r = a.cut_top(38.0);
-    ui.text("Chrome websites >", r, 13.0, 600, c.accent);
-    ui.spot(r, "Chrome websites", 8.0, Act::ScreenSites);
+    let top = st.screen.top(day, 6);
     if top.is_empty() {
         ui.text(tr("Nothing recorded that day"), a.cut_top(38.0), 13.0, 400, c.faint);
     }
+    let sites = st.screen.top_sites(day, 4);
     for (id, s) in top {
+        let is_chrome = st.app_name(&id).eq_ignore_ascii_case("Google Chrome");
         let mut r = a.cut_top(38.0);
         ui.picture(&IconRef::App(id.clone()), r.cut_left(26.0).center(24.0, 24.0));
         r.cut_left(10.0);
         ui.right(&span(s), r.cut_right(74.0), 12.5, 600, c.text);
-        ui.text(&st.app_name(&id), r, 13.0, 400, c.text);
+        if is_chrome {
+            ui.text(if st.screen_sites { "Google Chrome  \u{25b4}" } else { "Google Chrome  \u{25be}" }, r, 13.0, 600, c.text);
+            ui.spot(r, "Expand Chrome websites", 8.0, Act::ScreenSites);
+            if st.screen_sites {
+                if sites.is_empty() {
+                    ui.text("No website samples yet", a.cut_top(38.0), 12.0, 400, c.faint);
+                }
+                let max_site = sites.first().map_or(1, |(_, secs)| (*secs).max(1)) as f32;
+                for (host, secs) in &sites {
+                    let row = a.cut_top(49.0);
+                    let mut text_row = rect(row.x + 37.0, row.y + 2.0, (row.w - 37.0).max(0.0), 22.0);
+                    ui.right(&span(*secs), text_row.cut_right(72.0), 12.0, 500, c.text);
+                    ui.text(host, text_row, 12.0, 400, c.dim);
+                    let track = rect(row.x + 37.0, row.y + 30.0, (row.w - 48.0).max(0.0), 5.0);
+                    ui.p.fill(track, 2.5, c.track);
+                    ui.p.fill(rect(track.x, track.y, track.w * (*secs as f32 / max_site), track.h), 2.5, c.accent);
+                }
+            }
+        } else {
+            ui.text(&st.app_name(&id), r, 13.0, 400, c.text);
+        }
     }
 }
 
